@@ -2,6 +2,7 @@ import logging
 import time
 import datetime
 import csv
+import os
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
@@ -26,10 +27,20 @@ rlm_login_url = f"{rlm_base_url}/brpm/users/login"
 USERNAME = "fo34949"
 PASSWORD = "NuevaContrasena1234!"
 
-def take_screenshot(step_name):
+def take_screenshot(step_name, folder_name):
+    # Obtener la fecha y hora actual para el nombre del archivo
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    screenshot_path = f"screenshot_{step_name}_{timestamp}.png"
+    
+    # Crear la carpeta si no existe
+    os.makedirs(folder_name, exist_ok=True)
+    
+    # Definir la ruta completa del archivo de la captura
+    screenshot_path = os.path.join(folder_name, f"screenshot_{step_name}_{timestamp}.png")
+    
+    # Guardar la captura de pantalla
     driver.save_screenshot(screenshot_path)
+    
+    # Registrar el evento
     logging.info(f"Captura de pantalla guardada en: {screenshot_path}")
 
 def login():
