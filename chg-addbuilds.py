@@ -193,7 +193,7 @@ def scroll_using_mouse(driver):
 
         # Simular scroll con el mouse dentro del área seleccionada
         for _ in range(5):  # Ajusta el número de veces que quieres hacer scroll
-            ActionChains(driver).scroll(0, 200).perform()
+            ActionChains(driver).move_to_element(scroll_area).scroll_by_amount(0, 200).perform()
             time.sleep(0.5)
 
         # Captura de pantalla después del scroll
