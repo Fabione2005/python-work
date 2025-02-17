@@ -2,12 +2,16 @@ import os
 import time
 import logging
 import datetime
+import pandas as pd
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import Select
 
-# Definir carpeta base para logs y capturas
+# Definir carpetas para logs y capturas de pantalla
 BASE_DIR = "chg-addbuilds"
 LOG_DIR = os.path.join(BASE_DIR, "logs")
 SCREENSHOT_DIR = os.path.join(BASE_DIR, "screenshots")
@@ -31,10 +35,18 @@ def take_screenshot(driver, step_name):
     driver.save_screenshot(screenshot_path)
     logging.info(f"Captura de pantalla guardada en: {screenshot_path}")
 
-def search_chg(chg_value):
-    logging.info("Iniciando navegador en modo headless...")
+def process_csv(chg_value, env_value):
+    csv_filename = f"info-{chg_value}-{env_value}.csv"
+    
+    # Verificar si el archivo existe
+    if not os.path.exists(csv_filename):
+        logging.error(f"El archivo {csv_filename} no existe.")
+        return
+    
+    logging.info(f"Leyendo el archivo CSV: {csv_filename}")
+    df = pd.read_csv(csv_filename)
 
-    # Configuración del navegador en modo headless
+    # Configurar navegador en modo headless
     chrome_options = Options()
     chrome_options.add_argument("--headless")
     chrome_options.add_argument("--disable-gpu")
@@ -50,23 +62,65 @@ def search_chg(chg_value):
         time.sleep(3)
 
         take_screenshot(driver, "step1_loaded_page")
-        logging.info("Página cargada correctamente.")
+        
+        # Iterar sobre cada fila del CSV
+        for index, row in df.iterrows():
+            jenkins_label = row["Jenkins Build Label"]
+            logging.info(f"Procesando fila {index + 1}: {jenkins_label}")
 
-        # Encontrar el campo de búsqueda e ingresar 'CHG'
-        search_input = driver.find_element(By.ID, "sysparm_search")
-        search_input.send_keys(chg_value)
-        logging.info(f"Texto '{chg_value}' ingresado en el campo de búsqueda.")
+            # 1. Click en la pestaña "References"
+            references_tab = WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.XPATH, "//span[contains(text(), 'References')]"))
+            )
+            references_tab.click()
+            logging.info("Se hizo clic en la pestaña References")
+            take_screenshot(driver, f"step2_references_tab_{index+1}")
 
-        take_screenshot(driver, "step2_text_entered")
+            # 2. Click en el botón "New"
+            new_button = WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.ID, "sysverb_new"))
+            )
+            new_button.click()
+            logging.info("Se hizo clic en el botón New")
+            time.sleep(5)
+            take_screenshot(driver, f"step3_new_page_loaded_{index+1}")
 
-        # Presionar "Enter"
-        search_input.send_keys(Keys.RETURN)
-        logging.info("Enter presionado en el buscador.")
+            # 3. Ingresar el valor de "Jenkins Build Label"
+            input_field = WebDriverWait(driver, 10).until(
+                EC.presence_of_element_located((By.ID, "u_external_reference.u_id"))
+            )
+            input_field.send_keys(jenkins_label)
+            logging.info(f"Ingresado el valor: {jenkins_label}")
+            take_screenshot(driver, f"step4_enter_jenkins_label_{index+1}")
 
-        # Esperar a que cargue la página de resultados
-        time.sleep(5)
+            # 4. Seleccionar "Enterprise Build" en el menú desplegable
+            select_element = WebDriverWait(driver, 10).until(
+                EC.presence_of_element_located((By.ID, "u_external_reference.u_system"))
+            )
+            select = Select(select_element)
+            select.select_by_value("Enterprise Build")
+            logging.info("Seleccionada la opción Enterprise Build")
+            take_screenshot(driver, f"step5_select_enterprise_build_{index+1}")
 
-        take_screenshot(driver, "step3_search_result")
+            # 5. Click en el botón "Submit"
+            submit_button = WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.ID, "sysverb_insert"))
+            )
+            submit_button.click()
+            logging.info("Se hizo clic en el botón Submit")
+            time.sleep(3)
+            take_screenshot(driver, f"step6_submit_clicked_{index+1}")
+
+            # 6. Click en el botón "Update"
+            update_button = WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.ID, "sysverb_update"))
+            )
+            update_button.click()
+            logging.info("Se hizo clic en el botón Update")
+            take_screenshot(driver, f"step7_update_clicked_{index+1}")
+
+            # Esperar antes de continuar con la siguiente iteración
+            time.sleep(3)
 
     except Exception as e:
         logging.error(f"Error durante la ejecución: {e}")
@@ -76,4 +130,4 @@ def search_chg(chg_value):
         logging.info("Navegador cerrado.")
 
 # Ejemplo de uso
-search_chg("CHG")
+process_csv("CHG1234", "PROD")
