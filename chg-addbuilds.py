@@ -88,18 +88,29 @@ def process_chg(chg_value, env_value):
                 jenkins_label = row["Jenkins Build Label"]
                 logging.info(f"Procesando fila {index}: {jenkins_label}")
 
-                # Esperar hasta que el elemento esté presente en el DOM
-                references_tab = WebDriverWait(driver, 10).until(
-                    EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'tab_caption_text') and contains(normalize-space(), 'References')]"))
+               # Esperar hasta que el contenedor de tabs esté presente
+                tabs_container = WebDriverWait(driver, 10).until(
+                    EC.presence_of_element_located((By.ID, "tabs2_list"))
                 )
+
+                # Obtener la lista de tabs dentro del contenedor
+                tabs = tabs_container.find_elements(By.CLASS_NAME, "tab_header")
+
+                # Verificar que haya suficientes elementos en la lista
+                if len(tabs) < 3:
+                    logging.error("No hay suficientes tabs para seleccionar el antepenúltimo.")
+                    return
+
+                # Seleccionar el antepenúltimo elemento
+                references_tab = tabs[-3]
 
                 # Hacer scroll hasta el elemento
                 driver.execute_script("arguments[0].scrollIntoView(true);", references_tab)
                 time.sleep(1)  # Pequeña espera para asegurar visibilidad
-                
-                # Intentar hacer clic en la pestaña "References"
+
+                # Intentar hacer clic en la pestaña
                 references_tab.click()
-                logging.info("Se hizo scroll y clic en la pestaña References.")
+                logging.info("Se hizo scroll y clic en el antepenúltimo tab (References).")
                 take_screenshot(driver, f"step4_references_tab_{index}")
 
                 # 2. Click en el botón "New"
