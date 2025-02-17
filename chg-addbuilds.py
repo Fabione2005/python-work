@@ -88,12 +88,18 @@ def process_chg(chg_value, env_value):
                 jenkins_label = row["Jenkins Build Label"]
                 logging.info(f"Procesando fila {index}: {jenkins_label}")
 
-                # 1. Click en la pestaña "References"
+                # Esperar hasta que el elemento esté presente en el DOM
                 references_tab = WebDriverWait(driver, 10).until(
-                    EC.element_to_be_clickable((By.XPATH, "//span[contains(text(), 'References')]"))
+                    EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'tab_caption_text') and contains(text(), 'References')]"))
                 )
+
+                # Hacer scroll hasta el elemento
+                driver.execute_script("arguments[0].scrollIntoView(true);", references_tab)
+                time.sleep(1)  # Pequeña espera para asegurar visibilidad
+                
+                # Intentar hacer clic en la pestaña "References"
                 references_tab.click()
-                logging.info("Se hizo clic en la pestaña References")
+                logging.info("Se hizo scroll y clic en la pestaña References.")
                 take_screenshot(driver, f"step4_references_tab_{index}")
 
                 # 2. Click en el botón "New"
