@@ -169,23 +169,41 @@ def process_chg(chg_value, env_value):
 # Ejemplo de uso
 process_chg("CHG1234", "PROD")
 
-def scroll_inside_specific_container(driver):
-    """Hace scroll dentro del contenedor correcto: change_request.form_scroll"""
-    try:
-        logging.info("Intentando hacer scroll dentro del contenedor específico...")
+from selenium.webdriver.common.action_chains import ActionChains
 
-        # Localizar el contenedor con scroll
-        scroll_container = WebDriverWait(driver, 10).until(
+def scroll_using_mouse(driver):
+    """Cambia al iframe y hace scroll con el mouse dentro del área deseada."""
+    try:
+        logging.info("Intentando cambiar al iframe y hacer scroll...")
+
+        # Esperar hasta que el iframe esté presente y cambiar a él
+        WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.ID, "gsft_main")))
+        driver.switch_to.frame("gsft_main")
+        logging.info("Cambiado al iframe correctamente.")
+
+        # Esperar hasta que el área de scroll esté disponible
+        scroll_area = WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.ID, "change_request.form_scroll"))
         )
+        logging.info("Área de scroll encontrada dentro del iframe.")
 
-        # Aplicar scroll dentro del contenedor
-        driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight;", scroll_container)
-        time.sleep(1)  # Esperar un momento para asegurarse de que el scroll se complete
+        # Hacer clic en el área para darle foco
+        ActionChains(driver).move_to_element(scroll_area).click().perform()
+        time.sleep(1)  # Espera breve
+
+        # Simular scroll con el mouse dentro del área seleccionada
+        for _ in range(5):  # Ajusta el número de veces que quieres hacer scroll
+            ActionChains(driver).scroll(0, 200).perform()
+            time.sleep(0.5)
 
         # Captura de pantalla después del scroll
-        take_screenshot(driver, "after_specific_scroll")
-        logging.info("Scroll dentro del contenedor específico completado.")
+        take_screenshot(driver, "after_mouse_scroll")
+        logging.info("Scroll usando el mouse completado dentro del iframe.")
+
+        # Salir del iframe y volver al contenido principal
+        driver.switch_to.default_content()
+        logging.info("Regresado al contenido principal.")
 
     except Exception as e:
-        logging.error(f"Error al intentar hacer scroll en el contenedor específico: {e}")
+        logging.error(f"Error al intentar hacer scroll con el mouse dentro del iframe: {e}")
+
