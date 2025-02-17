@@ -169,32 +169,23 @@ def process_chg(chg_value, env_value):
 # Ejemplo de uso
 process_chg("CHG1234", "PROD")
 
-def scroll_to_bottom(driver):
-    """Hace scroll hasta el final de la página y verifica si el scroll fue exitoso."""
+def scroll_inside_specific_container(driver):
+    """Hace scroll dentro del contenedor correcto: change_request.form_scroll"""
     try:
-        logging.info("Intentando hacer scroll hasta el final de la página...")
+        logging.info("Intentando hacer scroll dentro del contenedor específico...")
 
-        # Capturar la posición inicial antes del scroll
-        last_height = driver.execute_script("return document.body.scrollHeight")
+        # Localizar el contenedor con scroll
+        scroll_container = WebDriverWait(driver, 10).until(
+            EC.presence_of_element_located((By.ID, "change_request.form_scroll"))
+        )
 
-        # Hacer scroll hasta el final de la página
-        driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
-        time.sleep(2)  # Esperar para permitir que se carguen los elementos
-
-        # Capturar la nueva altura de la página después del scroll
-        new_height = driver.execute_script("return document.body.scrollHeight")
-
-        if last_height == new_height:
-            logging.info("El scroll no cambió la altura de la página, intentando otro método...")
-
-            # Intento extra: forzar el scroll con desplazamiento incremental
-            for _ in range(3):
-                driver.execute_script("window.scrollBy(0, 500);")
-                time.sleep(1)
+        # Aplicar scroll dentro del contenedor
+        driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight;", scroll_container)
+        time.sleep(1)  # Esperar un momento para asegurarse de que el scroll se complete
 
         # Captura de pantalla después del scroll
-        take_screenshot(driver, "after_scroll")
-        logging.info("Scroll completado y captura de pantalla guardada.")
+        take_screenshot(driver, "after_specific_scroll")
+        logging.info("Scroll dentro del contenedor específico completado.")
 
     except Exception as e:
-        logging.error(f"Error al intentar hacer scroll: {e}")
+        logging.error(f"Error al intentar hacer scroll en el contenedor específico: {e}")
