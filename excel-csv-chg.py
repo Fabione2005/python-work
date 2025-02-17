@@ -1,21 +1,33 @@
 import csv
 import os
 import re
-import pandas as pd
+import openpyxl
 
 def load_excel(file_path, sheet_name):
-    """Carga la hoja específica del archivo Excel en un DataFrame."""
-    df = pd.read_excel(file_path, sheet_name=sheet_name, dtype=str)
-    return df.fillna('')
+    """Carga la hoja específica del archivo Excel y la devuelve como una lista de diccionarios."""
+    wb = openpyxl.load_workbook(file_path, data_only=True)
+    if sheet_name not in wb.sheetnames:
+        raise ValueError(f"La hoja {sheet_name} no existe en el archivo Excel.")
+    sheet = wb[sheet_name]
+    
+    headers = [cell.value for cell in sheet[1]]  # Primera fila como encabezados
+    data = []
+    
+    for row in sheet.iter_rows(min_row=2, values_only=True):
+        row_data = {headers[i]: str(row[i]).strip() if row[i] is not None else '' for i in range(len(headers))}
+        data.append(row_data)
+    
+    return data
 
-def process_excel_data(df):
+def process_excel_data(rows):
     """Procesa los datos del Excel y los estructura en el formato adecuado."""
     result = {}
-    env_columns = [col for col in df.columns if re.match(r'^(GT\d|SW\d)', col)]
+    
+    env_columns = [col for col in rows[0].keys() if re.match(r'^(GT\d|SW\d)', col)]
     env_type = 'PERF' if 'PERF' in env_columns[0] else 'PROD'
     
-    for _, row in df.iterrows():
-        build = row['Jenkins Build Label'].strip()
+    for row in rows:
+        build = row.get('Jenkins Build Label', '').strip()
         if not build:
             continue
         
@@ -62,6 +74,6 @@ if __name__ == "__main__":
     file_path = "/mnt/data/chg-auto.xlsx"
     sheet_name = CHG  # Se usa el nombre de la hoja correspondiente al CHG
     
-    df = load_excel(file_path, sheet_name)
-    processed_data = process_excel_data(df)
+    rows = load_excel(file_path, sheet_name)
+    processed_data = process_excel_data(rows)
     save_to_csv(processed_data, CHG)
