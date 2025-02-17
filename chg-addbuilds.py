@@ -90,7 +90,7 @@ def process_chg(chg_value, env_value):
 
                 # Esperar hasta que el elemento esté presente en el DOM
                 references_tab = WebDriverWait(driver, 10).until(
-                    EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'tab_caption_text') and contains(text(), 'References')]"))
+                    EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'tab_caption_text') and contains(normalize-space(), 'References')]"))
                 )
 
                 # Hacer scroll hasta el elemento
