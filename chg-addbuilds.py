@@ -171,8 +171,8 @@ process_chg("CHG1234", "PROD")
 
 from selenium.webdriver.common.action_chains import ActionChains
 
-def scroll_using_mouse(driver):
-    """Cambia al iframe y hace scroll con el mouse dentro del área deseada."""
+def scroll_inside_iframe(driver):
+    """Cambia al iframe y hace scroll dentro del contenedor usando JavaScript."""
     try:
         logging.info("Intentando cambiar al iframe y hacer scroll...")
 
@@ -187,23 +187,18 @@ def scroll_using_mouse(driver):
         )
         logging.info("Área de scroll encontrada dentro del iframe.")
 
-        # Hacer clic en el área para darle foco
-        ActionChains(driver).move_to_element(scroll_area).click().perform()
-        time.sleep(1)  # Espera breve
-
-        # Simular scroll con el mouse dentro del área seleccionada
-        for _ in range(5):  # Ajusta el número de veces que quieres hacer scroll
-            ActionChains(driver).move_to_element(scroll_area).scroll_by_amount(0, 200).perform()
-            time.sleep(0.5)
+        # Aplicar scroll dentro del área con JavaScript
+        driver.execute_script("arguments[0].scrollTop = arguments[0].scrollHeight;", scroll_area)
+        time.sleep(1)  # Pequeña espera para asegurar que el scroll se realice
 
         # Captura de pantalla después del scroll
-        take_screenshot(driver, "after_mouse_scroll")
-        logging.info("Scroll usando el mouse completado dentro del iframe.")
+        take_screenshot(driver, "after_js_scroll")
+        logging.info("Scroll con JavaScript completado dentro del iframe.")
 
         # Salir del iframe y volver al contenido principal
         driver.switch_to.default_content()
         logging.info("Regresado al contenido principal.")
 
     except Exception as e:
-        logging.error(f"Error al intentar hacer scroll con el mouse dentro del iframe: {e}")
+        logging.error(f"Error al intentar hacer scroll con JavaScript dentro del iframe: {e}")
 
