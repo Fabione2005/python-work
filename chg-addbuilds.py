@@ -104,14 +104,19 @@ def process_chg(chg_value, env_value):
                 # Seleccionar el antepenúltimo elemento
                 references_tab = tabs[-3]
 
-                # Hacer scroll hasta el elemento
+                # Asegurar que el elemento sea visible antes de hacer clic
+                WebDriverWait(driver, 5).until(EC.element_to_be_clickable(references_tab))
+        
+                # Hacer scroll hasta el elemento para asegurar visibilidad
                 driver.execute_script("arguments[0].scrollIntoView(true);", references_tab)
-                time.sleep(1)  # Pequeña espera para asegurar visibilidad
-
-                # Intentar hacer clic en la pestaña
+                time.sleep(1)  # Espera breve para estabilizar el scroll
+        
+                # Hacer clic en la pestaña
                 references_tab.click()
-                logging.info("Se hizo scroll y clic en el antepenúltimo tab (References).")
-                take_screenshot(driver, f"step4_references_tab_{index}")
+                logging.info("Se hizo clic en la pestaña References.")
+        
+                # Tomar captura de pantalla
+                take_screenshot(driver, "step4_references_tab_clicked")
 
                 # 2. Click en el botón "New"
                 new_button = WebDriverWait(driver, 10).until(
