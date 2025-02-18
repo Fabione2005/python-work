@@ -88,6 +88,12 @@ def process_chg(chg_value, env_value):
                 jenkins_label = row["Jenkins Build Label"]
                 logging.info(f"Procesando fila {index}: {jenkins_label}")
 
+
+                references_tab = WebDriverWait(driver, 10).until(
+                    EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'tab_caption_text') and contains(text(), 'References')]"))
+                )
+                logging.info("Tab References encontrado.")
+                
                # Esperar hasta que el contenedor de tabs esté presente
                 tabs_container = WebDriverWait(driver, 10).until(
                     EC.presence_of_element_located((By.ID, "tabs2_list"))
