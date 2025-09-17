@@ -13,10 +13,24 @@ def extract_segment(message):
 def load_csv(filepath):
     """Carga un CSV en memoria y extrae el segmento de cada message."""
     rows = []
-    with open(filepath, mode="r", encoding="utf-8") as f:
+    with open(filepath, mode="r", encoding="utf-8-sig") as f:  # utf-8-sig limpia BOM
         reader = csv.DictReader(f)
+        # Normalizar nombres de columnas (strip espacios)
+        fieldnames = [name.strip() for name in reader.fieldnames]
+        reader.fieldnames = fieldnames
+
         for row in reader:
-            row["segment"] = extract_segment(row["Message"])
+            # Buscar campo 'Message' sin importar mayúsculas/minúsculas
+            message_key = None
+            for key in row.keys():
+                if key.strip().lower() == "message":
+                    message_key = key
+                    break
+
+            if not message_key:
+                raise KeyError("No se encontró columna 'Message' en el CSV.")
+
+            row["segment"] = extract_segment(row[message_key])
             rows.append(row)
     return rows
 
@@ -24,16 +38,15 @@ def compare_csv(file1, file2, output_file):
     rows1 = load_csv(file1)
     rows2 = load_csv(file2)
 
-    # Crear sets con los segmentos
     segments1 = {row["segment"] for row in rows1 if row["segment"]}
     segments2 = {row["segment"] for row in rows2 if row["segment"]}
 
-    # Diferencias
     only_in_1 = [row for row in rows1 if row["segment"] not in segments2]
     only_in_2 = [row for row in rows2 if row["segment"] not in segments1]
 
-    # Guardar resultados en un CSV
-    fieldnames = rows1[0].keys()  # usa todas las columnas del archivo original + "segment"
+    # Usar fieldnames de forma segura
+    fieldnames = list(rows1[0].keys())
+
     with open(output_file, mode="w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -45,5 +58,4 @@ def compare_csv(file1, file2, output_file):
     print(f"Diferencias guardadas en: {output_file}")
 
 if __name__ == "__main__":
-    # Ajusta las rutas a tus archivos CSV
     compare_csv("csv-prod-logs.csv", "csv-perf-logs.csv", "output_diff.csv")
