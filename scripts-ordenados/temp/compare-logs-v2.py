@@ -1,5 +1,6 @@
 import csv
 import os
+from datetime import datetime
 
 def extract_segment(message):
     """Extrae el texto entre el primer ']' y el primer ':'."""
@@ -35,7 +36,7 @@ def count_segments(rows):
             counts[seg] = counts.get(seg, 0) + 1
     return counts
 
-def compare_and_export(file1, file2, output_file):
+def compare_and_export(file1, file2):
     # Detectar cuál es perf y cuál es prod
     if "perf" in file1.lower():
         perf_file, prod_file = file1, file2
@@ -61,13 +62,19 @@ def compare_and_export(file1, file2, output_file):
                     results.append(row_copy)
 
     if results:
+        # Generar nombre único con timestamp
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        output_file = f"output_diff_{timestamp}.csv"
+
         fieldnames = list(results[0].keys())
         with open(output_file, mode="w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(results)
 
-    print(f"Archivo generado: {output_file} con {len(results)} filas")
+        print(f"Archivo generado: {output_file} con {len(results)} filas")
+    else:
+        print("No se encontraron diferencias para exportar.")
 
 if __name__ == "__main__":
-    compare_and_export("csv-prod-logs.csv", "csv-perf-logs.csv", "output_diff.csv")
+    compare_and_export("csv-prod-logs.csv", "csv-perf-logs.csv")
