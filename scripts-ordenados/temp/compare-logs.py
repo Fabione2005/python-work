@@ -1,45 +1,49 @@
-import pandas as pd
+import csv
 import re
 
-def extract_segment(msg):
-    """
-    Extrae el texto entre el primer ']' y el primer ')'.
-    Excluye los símbolos pero conserva todo lo intermedio.
-    """
-    match = re.search(r"\](.*?)\)", msg)
-    if match:
-        return match.group(1).strip()
-    return msg.strip()
+def extract_segment(message):
+    """Extrae el texto entre el primer ']' y el primer ')'."""
+    try:
+        start = message.index("]") + 1
+        end = message.index(")", start)
+        return message[start:end].strip()
+    except ValueError:
+        return None
 
-def compare_logs(file1, file2, output_file):
-    # Leer CSVs
-    df1 = pd.read_csv(file1)
-    df2 = pd.read_csv(file2)
+def load_csv(filepath):
+    """Carga un CSV en memoria y extrae el segmento de cada message."""
+    rows = []
+    with open(filepath, mode="r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            row["segment"] = extract_segment(row["Message"])
+            rows.append(row)
+    return rows
 
-    # Extraer segmento clave
-    df1["segment"] = df1["Message"].apply(extract_segment)
-    df2["segment"] = df2["Message"].apply(extract_segment)
+def compare_csv(file1, file2, output_file):
+    rows1 = load_csv(file1)
+    rows2 = load_csv(file2)
 
-    # Crear sets de segmentos
-    set1 = set(df1["segment"])
-    set2 = set(df2["segment"])
+    # Crear sets con los segmentos
+    segments1 = {row["segment"] for row in rows1 if row["segment"]}
+    segments2 = {row["segment"] for row in rows2 if row["segment"]}
 
-    # Detectar segmentos únicos
-    unique1 = set1 - set2  # Solo en archivo 1
-    unique2 = set2 - set1  # Solo en archivo 2
+    # Diferencias
+    only_in_1 = [row for row in rows1 if row["segment"] not in segments2]
+    only_in_2 = [row for row in rows2 if row["segment"] not in segments1]
 
-    # Filtrar filas originales
-    diff1 = df1[df1["segment"].isin(unique1)]
-    diff2 = df2[df2["segment"].isin(unique2)]
+    # Guardar resultados en un CSV
+    fieldnames = rows1[0].keys()  # usa todas las columnas del archivo original + "segment"
+    with open(output_file, mode="w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in only_in_1:
+            writer.writerow(row)
+        for row in only_in_2:
+            writer.writerow(row)
 
-    # Unir diferencias
-    result = pd.concat([diff1, diff2])
+    print(f"Diferencias guardadas en: {output_file}")
 
-    # Guardar a CSV
-    result.to_csv(output_file, index=False)
-    print(f"Diferencias guardadas en {output_file}")
-    print(f"Únicos en {file1}: {len(diff1)}")
-    print(f"Únicos en {file2}: {len(diff2)}")
-
-# Ejemplo de uso
-compare_logs("csv-perf-logs.csv", "csv-prod-logs.csv", "diff-logs-output.csv")
+if __name__ == "__main__":
+    # Ajusta las rutas a tus archivos CSV
+    compare_csv("csv-prod-logs.csv", "csv-perf-logs.csv", "output_diff.csv")
