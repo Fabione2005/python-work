@@ -1,0 +1,19 @@
+import pyautogui
+import time
+import random
+
+print("Script activo. Haz clic dentro de la ventana de la VDI...")
+
+try:
+  while True:
+      pyautogui.click() 
+      # Mueve el ratón una cantidad aleatoria de píxeles para evitar patrones exactos
+      x_move = random.randint(-5, 5)
+      y_move = random.randint(-5, 5)
+
+      pyautogui.moveRel(x_move, y_move, duration=0.2)
+
+      # Espera un tiempo variable (entre 1 y 2 minutos)
+      time.sleep(random.randint(60, 120))
+except KeyboardInterrupt:
+  print("Script detenido.")
